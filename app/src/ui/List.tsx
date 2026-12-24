@@ -12,7 +12,7 @@ function Contents({ book, progress, onLesson }: { book: CourseBook; progress: Pr
     <section key={c} className="chapter"><h2>第 {i + 1} 章　{c}</h2>
       {book.lessons.filter((l) => l.chapter === i).map((l) => {
         const read = progress.read?.includes(l.no)
-        return <button key={l.no} type="button" className={read ? 'read' : ''} onClick={() => onLesson(l.no)}><i>{l.no <= 85 ? l.no : '记'}</i><span>{l.title.replace(/^学习笔记：/, '')}</span>{read && <small>学完</small>}</button>
+        return <button key={l.no} type="button" className={read ? 'read' : ''} onClick={() => onLesson(l.no)}><i>{l.title.startsWith('学习笔记：') ? '记' : l.no}</i><span>{l.title.replace(/^学习笔记：/, '')}</span>{read && <small>学完</small>}</button>
       })}
     </section>
   ))}</>

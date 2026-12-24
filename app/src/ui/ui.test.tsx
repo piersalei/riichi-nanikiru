@@ -7,7 +7,7 @@ import { startSession } from '../study/session'
 import { today } from '../study/srs'
 import { emptyProgress } from '../study/store'
 import { summarize } from './analysis'
-import { Lesson } from './Lesson'
+import { Lesson, lessonName } from './Lesson'
 import { Practice } from './Practice'
 import { ScanReader } from './ScanReader'
 import { Tile } from './Tile'
@@ -105,6 +105,21 @@ describe('lesson', () => {
     problems: [P({ label: '主题 1 例题 A', lesson: 1, draw: '', hand: parseHand('123456789m12p11s9p') })],
   }
   const open = () => { const save = vi.fn(); render(<Lesson book={course} no={1} progress={emptyProgress('c')} onProgress={save} onExit={() => {}} onOpen={() => {}} />); return save }
+  it('keeps late exercises numbered and hides the solution scan while inspecting the table', () => {
+    const lesson = { no: 87, chapter: 0, title: '牌河', zh: [{ q: 1 }, { scan: { book: 'c', page: 1 } }] }
+    expect(lessonName(lesson)).toBe('主题 87')
+    expect(lessonName({ ...lesson, title: '学习笔记：复合形' })).toBe('学习笔记')
+    const question = P({ dora: [], hand: [], draw: '', answer: '', choices: ['进攻','防守'], pick: 1, scan: { book: 'c', page: 1001 } })
+    const save = vi.fn()
+    render(<Lesson book={{ ...course, problems: [question], lessons: [lesson] }} no={87} progress={emptyProgress('c')} onProgress={save} onOpen={vi.fn()} onExit={vi.fn()} />)
+    fireEvent.click(screen.getByText('放大'))
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/reader/c/1001.webp')
+    expect(save).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('防守'))
+    fireEvent.click(screen.getByText('确认选择'))
+    expect(screen.getAllByRole('img').map(i => i.getAttribute('src'))).toEqual(['/reader/c/1001.webp','/reader/c/1.webp'])
+    expect(save.mock.calls[0][0].cards[1].step).toBe(1)
+  })
   it('hides the explanation until the example is answered', () => {
     const save = open()
     expect(screen.queryByText('答案的讲解')).toBeNull()

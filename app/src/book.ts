@@ -1,3 +1,4 @@
+import type { Option } from './engine/ukeire'
 import { parseHand, sameKind } from './engine/tiles'
 
 export type Seg = { text: string } | { tile: string } | { hand: string[] }
@@ -10,6 +11,7 @@ export type Diagram = {
   info?: string; round?: string; seat?: string; turn?: number
 }
 export type Problem = {
+  analysis?: Option[]
   state?: string; tag?: string; riichi?: boolean; doraTile?: string
   prompt?: Seg[][]; promptJa?: Seg[][]; say?: Seg[]; sayJa?: Seg[]
   open?: boolean; choices?: string[]; pick?: number; scan?: Scan; answerScan?: Scan
@@ -51,7 +53,7 @@ export function openBook(b: RawBook): Book {
 
 /** Every JSON file in books/ becomes a book, so adding one needs no code change. */
 const files = import.meta.glob<RawBook>('../../books/*.json', { import: 'default' })
-const ORDER = ['300', '301', 'pk', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'gundo', 'jissen', 'muteki', 'muhai']
+const ORDER = ['300', '301', 'pk', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'gundo', 'jissen', 'muteki', 'muhai', 'chin', 'two', 'naki', 'majin', 'digital']
 const rank = (id: string) => (ORDER.indexOf(id) + 1 || 99)
 
 export async function loadBooks(): Promise<Book[]> {

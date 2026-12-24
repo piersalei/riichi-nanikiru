@@ -91,7 +91,7 @@ export function ConfirmButtons({ q }: { q: Q }) {
   )
 }
 
-const HEAD = { right: '正确', 'right-red': '正确，但要留意赤五', 'right-alt': '正确，书里也认可', wrong: '再想想' }
+const HEAD = { right: '正确', 'right-red': '正确，但要留意赤五', 'right-alt': '正确，另一种解法', wrong: '再想想' }
 const ACT = { discard: '切', riichi: '立直，切', kan: '暗杠' }
 
 export function Verdict({ p, reply }: { p: Problem; reply: Reply }) {

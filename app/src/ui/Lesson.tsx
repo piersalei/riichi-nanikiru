@@ -9,15 +9,16 @@ import { ConfirmButtons, QuestionBody, useQuestion, Verdict, type Reply } from '
 import { Blocks, Original, Text } from './Text'
 import { Tiles } from './Tile'
 
-export const lessonName = (l: L) => (l.no <= 85 ? `主题 ${l.no}` : '学习笔记')
+export const lessonName = (l: L) => (!l.title.startsWith('学习笔记：') ? `主题 ${l.no}` : '学习笔记')
 
-function Example({ p, onReply, onSkip, star, onStar, skipped }: { star: boolean; onStar: () => void; skipped: boolean;  p: Problem; onReply: (r: Reply) => void; onSkip?: () => void }) {
+function Example({ p, title, onReply, onSkip, star, onStar, skipped }: { title: string; star: boolean; onStar: () => void; skipped: boolean;  p: Problem; onReply: (r: Reply) => void; onSkip?: () => void }) {
   const q = useQuestion(p, onReply)
+  const heading = p.label === `第 ${p.no} 题 · ${title}` ? `第 ${p.no} 题` : p.label
   const [more, setMore] = useState(false)
   return (
     <section className="example" aria-label={p.label}>
       <button className="bookmark" type="button" aria-label={star ? '取消收藏' : '收藏'} aria-pressed={star} onClick={onStar}>{star ? '★' : '☆'}</button>
-      <h2>{(p.label ?? '例题').replace(/^主题 \d+ |^学习笔记 /, '')}</h2>
+      <h2>{(heading ?? '例题').replace(/^主题 \d+ |^学习笔记 /, '')}</h2>
       <QuestionBody q={q} />
       {skipped && !q.reply && p.say && <Text segs={p.say} lang="zh" />}
       {q.reply ? <div className="reply"><Verdict p={p} reply={q.reply} />{canAnalyze(p) && (more ? <Accepts p={p} choice={q.reply.choice} /> : <button type="button" className="link" onClick={() => setMore(true)}>看进张分析</button>)}</div>
@@ -40,7 +41,7 @@ export function Lesson({ book, no, progress, onProgress, onExit, onOpen }: { boo
   const question = (n: number) => {
     const p = book.problems[n - 1]
     const star = progress.stars.includes(n)
-    return <Example key={n} p={p} skipped={passed.includes(n)}
+    return <Example key={n} p={p} title={l.title} skipped={passed.includes(n)}
       star={star} onStar={() => onProgress({ ...progress, stars: star ? progress.stars.filter(x => x !== n) : [...progress.stars, n] })} onReply={(r) => { onProgress(learn(progress, n, r.result !== 'wrong', today())); pass(n) }} onSkip={!known && !passed.includes(n) ? () => pass(n) : undefined} />
   }
   const finish = () => { onProgress(markRead(progress, no)); if (next) onOpen(next.no); else onExit() }

@@ -14,6 +14,8 @@ function shelfGroup(id: string) {
   if (['agari', 'tesuji', 'hitome'].includes(id)) return 1
   if (['hajime', 'yaku', 'pk'].includes(id)) return 2
   if (['gundo', 'jissen', 'muteki', 'muhai'].includes(id)) return 3
+  if (['chin', 'two', 'naki'].includes(id)) return 4
+  if (['majin', 'digital'].includes(id)) return 5
   return 0
 }
 
@@ -62,7 +64,7 @@ export function Home({ books, book, progress, settings, onBook, onStart, onLesso
       <nav><button type="button" onClick={onList}>{course ? '目录' : push ? '做过的题' : '题目列表'}</button><button type="button" onClick={onSettings}>设置</button></nav>
       <section id="shelf">
         <h2>我的书架</h2>
-        {['何切与押引', '何切专项', '入门与手役', '多井隆晴'].map((name, i) => {
+        {['何切与押引', '何切专项', '入门与手役', '多井隆晴', '清一色与实战判断', '读牌专题'].map((name, i) => {
           const entries = books.filter(b => shelfGroup(b.id) === i)
           return entries.length > 0 && <div key={name}>
             <h3>{name}</h3>

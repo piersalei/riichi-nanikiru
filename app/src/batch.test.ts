@@ -7,7 +7,7 @@ import { shanten } from './engine/shanten'
 import { grade } from './study/session'
 import { analyze } from './engine/ukeire'
 
-const batch: Record<string, number> = { '365': 365, hajime: 126, yaku: 211, gundo: 84, jissen: 48, muteki: 30, muhai: 29, tesuji: 150, hitome: 51, agari: 117 }
+const batch: Record<string, number> = { '365': 365, hajime: 126, yaku: 211, gundo: 84, jissen: 48, muteki: 30, muhai: 29, tesuji: 150, hitome: 51, agari: 117, chin: 87, two: 65, naki: 80, majin: 45, digital: 74 }
 const scans = (s: Scan) => {
   for (let i = s.page; i <= (s.end ?? s.page); i++) {
     const path = 'public/reader/' + s.book + '/' + i + '.webp'
@@ -104,6 +104,76 @@ describe('expanded bookshelf', async () => {
         expect(b.problems[50].melds).toEqual([['5m','4m','6m']])
       }
     }
+  })
+  it('pairs each third-batch question with a separate solution and the right chapter', () => {
+    for (const [id, sizes] of Object.entries({
+      chin: [12,12,10,15,10,10,10,8], two: [3,10,19,8,18,7], naki: [21,20,19,20],
+    })) {
+      const book = books.find(b => b.id === id)
+      if (book?.kind !== 'course') throw Error(id)
+      expect(book.chapters.map((_,c) => book.lessons.filter(l => l.chapter === c).length)).toEqual(sizes)
+      for (const p of book.problems) {
+        expect(p.lesson).toBe(p.no)
+        expect(p.scan).toMatchObject({ book: id, page: 1000+p.no })
+        const [q, note, ...rest] = book.lessons[p.no-1].zh
+        expect(q).toEqual({ q: p.no })
+        expect(rest.at(-1)).toMatchObject({ scan: { book: id, page: p.no } })
+        if (id !== 'chin' || p.no > 79) {
+          expect(new Set(p.choices).size).toBe(2)
+          expect('p' in note && JSON.stringify(note.p)).toContain(p.choices![p.pick!])
+          if (id === 'chin') expect(p.tag).toBe('出')
+        }
+      }
+    }
+  })
+  it('separates reading checks from the original exercises and solutions', () => {
+    for (const [id, sizes, drills] of [
+      ['majin', [15,10,20], [0,0,5]],
+      ['digital', [18,23,14,14,5], [12,16,8,8,0]],
+    ] as const) {
+      const b = books.find(book => book.id === id)
+      if (b?.kind !== 'course') throw Error(id)
+      expect(b.chapters.map((_,c) => b.lessons.filter(l => l.chapter === c).length)).toEqual(sizes)
+      expect(b.chapters.map((_,c) => b.lessons.filter(l => l.chapter === c && b.problems[l.no-1].scan).length)).toEqual(drills)
+      for (const p of b.problems) {
+        const l = b.lessons[p.no-1]
+        expect(l.no).toBe(p.lesson)
+        const [answer, ...extra] = sectionOf(l.zh,p.no)
+        expect('p' in answer && JSON.stringify(answer.p)).toContain(p.choices![p.pick!])
+        if (p.scan) {
+          expect(l.zh[0]).toEqual({ q: p.no })
+          expect(p.scan).toMatchObject({ book: id, page: 1000+p.no })
+          expect(extra).toMatchObject([{ scan: { book: id, page: 2000+p.no } }])
+        } else {
+          expect(l.zh[2]).toEqual({ q: p.no })
+          const reading = l.zh[1]
+          expect('scan' in reading && reading.scan.end! > reading.scan.page).toBe(true)
+          expect(JSON.stringify(p.prompt)).toContain('读后自测')
+          expect(extra).toEqual([])
+        }
+      }
+    }
+  })
+  it('checks the precomputed flush waits and the corrected tie in exercise 73', () => {
+    const book = books.find(b => b.id === 'chin')
+    if (book?.kind !== 'course') throw Error('chin')
+    for (const p of book.problems.slice(0,79)) {
+      const hand = allTiles(p)
+      expect(new Set(p.analysis!.map(o => o.discard))).toEqual(new Set(hand))
+      hand.splice(hand.indexOf(p.answer),1)
+      const waits = Array.from('123456789', n => n + p.answer[1]).filter(t =>
+        hand.filter(x => t === x).length < 4 && shanten(toCounts([...hand,t]),0) === -1)
+      const line = p.analysis!.find(o => o.discard === p.answer)!
+      expect(line.shanten).toBe(0)
+      expect(line.tiles.map(t => t.tile)).toEqual(waits)
+      expect(line.total).toBe(waits.reduce((s,t) => s+4-hand.filter(x => x === t).length,0))
+    }
+    const tie = book.problems[72]
+    expect(grade(tie,'7p')).toBe('right-alt')
+    const lines = tie.analysis!.slice(0,2)
+    expect(lines.map(o => [o.discard,o.total])).toEqual([['3p',13],['7p',13]])
+    expect(lines[1].tiles).toContainEqual({tile:'3p',count:2})
+    expect(book.problems[75].analysis!.find(o => o.discard === '3m')?.total).toBe(12)
   })
   it('reproduces the two widest discards in 365 #85', () => {
     const p = books.find(b => b.id === '365')!.problems[84]

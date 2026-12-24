@@ -12,7 +12,7 @@ import { Tile, Tiles } from './Tile'
 /** Accepting tiles of each discard, computed from the hand. */
 export function Accepts({ p, choice }: { p: Problem; choice: string }) {
   const [all, setAll] = useState(false)
-  const opts = useMemo(() => analyze(allTiles(p), p.melds), [p])
+  const opts = useMemo(() => p.analysis ?? analyze(allTiles(p), p.melds), [p])
   const max = Math.max(1, ...opts.filter((o) => o.shanten === opts[0].shanten).map((o) => o.total))
   const key = (d: string) => sameKind(d, p.answer) || sameKind(d, choice)
   const shown = all ? opts : opts.filter((o, i) => i < 4 || key(o.discard))

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">何切</string>
+    <string name="title_activity_main">何切</string>
+    <string name="package_name">local.qiepai.notebook</string>
+    <string name="custom_url_scheme">local.qiepai.notebook</string>
+</resources>

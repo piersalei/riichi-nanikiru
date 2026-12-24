@@ -1,0 +1,6 @@
+{
+  "appId": "local.qiepai.notebook",
+  "appName": "何切",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}

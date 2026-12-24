@@ -1,0 +1,19 @@
+# Local raw source materials & heavy workspace intermediates
+work/
+日麻战术书/
+*.pdf
+*.zip
+*.apk
+tools/extract/*.npz
+
+# Personal planning & internal agent drafts
+docs/superpowers/
+docs/日麻战术书分批计划.md
+
+# Build & runtime artifacts
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store

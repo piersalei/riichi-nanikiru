@@ -14,21 +14,8 @@ def compile_match(bk,title,last):
     situations=(ROOT/'books/jissen.situations.txt').read_text().splitlines() if match else []
     main=rows(bk,'study')
     extra=rows(bk,'extra')
-    path=ROOT/f'work/{bk}.paragraphs.json'
-    mt=load(path) if not match else {}
-    # Magazine columns use a different grid. Show the scan alone where OCR interleaves columns.
-    if bk=='muhai':
-        for p in [64,73,80,81,102,103,109,110,111,122,123,139,154,155,174,175]:
-            mt.pop(str(p),None)
-    fixes=ROOT/f'books/revisions/{bk}.json'
-    edits=load(fixes) if fixes.exists() else {}
     def scan(first,last,caption):
         s=dict(book=bk,page=first,end=last,caption=caption)
-        translated={}
-        for i in range(first,last+1):
-            paras=[edits.get(f'{i}.{j}',z).replace('宝牌宝牌','两张宝牌') for j,(_,z,_) in enumerate(mt.get(str(i),[]))]
-            if paras: translated[i]=[segs(z) for z in paras if z]
-        if translated:s['translation']=translated
         return s
     def card(page,label,prompt,choices,answer,note,img=None):
         no=len(problems)+1
@@ -70,7 +57,7 @@ def compile_match(bk,title,last):
             blocks.append({'scan':scan(int(ex[-1][0])+2,end,'专栏')})
         lessons.append(dict(no=num,title=name,chapter=0,zh=blocks))
     book=dict(id=bk,title=title,lang='ja',kind='course',chapters=['实战问题' if match else '战术问答'],lessons=lessons,problems=problems)
-    print(bk,len(main),len(extra),len(problems),len(mt))
+    print(bk,len(main),len(extra),len(problems))
     save(book)
 if __name__=='__main__':
     compile_match('jissen','实战对局问题集',174)

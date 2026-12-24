@@ -13,7 +13,7 @@
 
 - `app/`：前端应用、牌效率引擎、SRS 学习逻辑、CC0 牌面 SVG 与 Capacitor Android 工程。
 - `app/public/reader/`：部分书目使用的离线原页 WebP 切图。
-- `books/`：14 本题库 / 课程 / 押引 JSON 数据、校对文本及 `books/revisions/` 按页勘误。
+- `books/`：19 本题库 / 课程 / 押引 JSON 数据、校对文本及 `books/revisions/` 按页勘误。
 - `docs/riichi-guide/`：原创简体中文立直麻将知识体系指南。
 - `tools/`：题库核对、译文解析与提取重建脚本。
 
@@ -70,6 +70,33 @@ python3 tools/extract/pk_build.py && node tools/verify_pk.ts
 ### 押引判断（`books/oshihiki.json`）
 
 来自本地数据包解压后的目录，运行 `python3 tools/extract/oshihiki.py <解压目录>`。24,010 局里条件完全相同的只留一局，剩 15,974 局。结果只取决于条件（听牌形、番数、危险度、庄闲、巡目、局况），手牌是示意。判断标准和“两可”的界线在 `app/src/study/push.ts`。
+
+### 读牌专题（1.7.0）
+
+- 《魔神的读牌》含 25 节方法课、15 局复盘及 5 道穿插其间的原书何切。
+- 《数字化读牌》含 30 课和前四章的 44 道练习。第一章第 2 题的图中南是①，原书解答标为②，按牌名判分。
+- 每节方法课、复盘或理论课附中文导读及一道另编的读后自测。原题改编为中文选择题，配有中文简析，作答或跳过后可查看原书解答。日文原页可离线放大、前后翻阅，未做逐页全译，未收录全部专栏和附录。
+
+修改 `books/{majin,digital}.study.txt` 或相应的 `.drills.txt` 后运行 `python3.11 tools/extract/reading_books.py`。要从本地 PDF 重建 WebP 原图，再加 `--pages` 参数。文本首列是从 1 开始的 PDF 页序，界面显示原书印刷页码。
+
+### 清一色与实战判断（1.6.0）
+
+书架末尾新增三门课，共 232 题。每节一题，可以按章学习，也可从例题列表单独练习。做题后显示中文要点和日文解答图。选项是按原书情境整理的中文练习，统计结论只针对图中条件。
+
+- 《清一色何切》有 79 道切牌题和 8 道吃碰题。切牌题支持进张对比，手役也会影响原书首选。第 73 题补算了原书漏掉的三筒，打三筒或七筒均判对。
+- 《麻将二选一》有 65 道题，保留牌面和数据图，涵盖立直、防守、七对子和押引。
+- 《鸣牌读牌训练》有 80 道题，保留原题牌桌。按原书约定，未特别标注时为东一局，背面朝上的牌不参与推断。手切、摸切和鸣牌时点以每题提供的信息为准。
+
+从项目根目录用 Node 24、Python 3.11 和本地的三份原书 PDF 重建。脚本使用 Pillow、PyMuPDF、NumPy 和 SciPy。
+
+```sh
+node tools/extract/chin_analysis.mts
+python3.11 tools/extract/third_books.py
+python3.11 tools/extract/third_pages.py
+cd app && npx vitest run && npm run build
+```
+
+清一色手牌按花色、13 张数字、摸牌和解答录在 `books/chin.hands.txt`，`books/chin.calls.txt` 的第一栏为手牌和上家打出的牌。其他两本的 `study.txt` 每行依次写标题、问题、正确选项、另一选项和讲解。编译时固定随机种子安排选项。第 N 题使用各自目录下的 `1000+N.webp` 题图和 `N.webp` 解答图。仅改讲解时可复用既有牌效分析和图片。
 
 ### 何切专项（1.5.0）
 

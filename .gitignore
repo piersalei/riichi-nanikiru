@@ -9,6 +9,7 @@ tools/extract/*.npz
 # Personal planning & internal agent drafts
 docs/superpowers/
 docs/日麻战术书分批计划.md
+docs/日麻书目分类.md
 
 # Build & runtime artifacts
 node_modules/
@@ -17,3 +18,4 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
+tmp/

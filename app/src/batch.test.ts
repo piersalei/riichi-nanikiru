@@ -1,0 +1,112 @@
+/// <reference types="node" />
+import { describe, it, expect } from 'vitest'
+import { existsSync } from 'node:fs'
+import { allTiles, loadBooks, sectionOf, type Scan, type Seg } from './book'
+import { fromKind, sameKind, toCounts } from './engine/tiles'
+import { shanten } from './engine/shanten'
+import { grade } from './study/session'
+import { analyze } from './engine/ukeire'
+
+const batch: Record<string, number> = { '365': 365, hajime: 126, yaku: 211, gundo: 84, jissen: 48, muteki: 30, muhai: 29, tesuji: 150, hitome: 51, agari: 117 }
+const scans = (s: Scan) => {
+  for (let i = s.page; i <= (s.end ?? s.page); i++) {
+    const path = 'public/reader/' + s.book + '/' + i + '.webp'
+    expect(existsSync(path), path).toBe(true)
+  }
+}
+const tiles = (s: Seg[]) => s.flatMap(x => 'tile' in x ? [x.tile] : 'hand' in x ? x.hand : []).sort()
+describe('expanded bookshelf', async () => {
+  const books = await loadBooks()
+  it('loads only books as shelf entries', () => {
+    expect(books.every(b => b.id && b.title && b.problems.length)).toBe(true)
+    expect(new Set(books.map(b => b.id)).size).toBe(books.length)
+  })
+  for (const [id, n] of Object.entries(batch)) it(id + ' has reachable answers, explanations and scans', () => {
+    const b = books.find(b => b.id === id)
+    if (!b || b.kind === 'push') throw Error(id)
+    expect(b.problems.length).toBe(n)
+    if (b.kind === 'course') {
+      const blocks = b.lessons.flatMap(l => l.zh)
+      expect(blocks.flatMap(x => 'q' in x ? [x.q] : []).sort((a,b) => a-b)).toEqual(b.problems.map(p => p.no))
+      for (const x of blocks) if ('scan' in x) scans(x.scan)
+    }
+    b.problems.forEach((p,i) => {
+      const at = id + ' #' + p.no
+      expect(p.no).toBe(i+1)
+      if (b.kind === 'course') {
+        const l = b.lessons.find(l => l.no === p.lesson)!
+        expect(sectionOf(l.zh,p.no).length, at).toBeGreaterThan(0)
+      } else if (id === 'agari') {
+        scans(p.answerScan!)
+        expect(p.zh!.length, at).toBeGreaterThan(3)
+        expect(p.answerScan!.page).toBe(p.no)
+        for (const t of p.alt ?? []) expect(allTiles(p)).toContain(t)
+      } else expect(tiles(p.zh!), at).toEqual(tiles(p.explanation))
+      if (p.scan) scans(p.scan)
+      const hand = allTiles(p), physical = [...hand,...p.melds.flat()]
+      expect(physical.every(t => /^([0-9][mps]|[1-7]z)$/.test(t)), at).toBe(true)
+      expect(Math.max(...toCounts(physical)), at).toBeLessThanOrEqual(4)
+      if (p.choices) {
+        expect(p.choices[p.pick!], at).toBeTruthy()
+        expect(p.prompt?.length, at).toBeGreaterThan(0)
+      } else if (p.open) expect(p.say?.length, at).toBeGreaterThan(0)
+      else if (p.ask) {
+        const waits = Array.from({length:34},(_,j) => fromKind(j)).filter(t =>
+          hand.filter(x => sameKind(t,x)).length < 4 && shanten(toCounts([...hand,t]), (13-hand.length)/3) === -1)
+        expect(p.tiles!.slice().sort(),at).toEqual(waits.sort())
+      } else {
+        expect(hand.length + p.melds.length*3,at).toBe(14)
+        expect(p.tag === '出' ? p.hand : hand,at).toContain(p.answer)
+        if (p.action === 'kan') expect(physical.filter(t => sameKind(t,p.answer)).length,at).toBe(4)
+      }
+    })
+  })
+  it('keeps alternate solutions, red fives and the original wait counts', () => {
+    const book = books.find(b => b.id === 'agari')
+    if (!book || book.kind) throw Error('agari')
+    const ps = book.problems
+    expect(ps.filter(p => p.alt).map(p => p.no)).toEqual([21,117])
+    expect(grade(ps[20],'8m')).toBe('right-alt')
+    expect(grade(ps[116],'8s')).toBe('right-alt')
+    expect(allTiles(ps[13])).toContain('0m')
+    expect(allTiles(ps[42])).toContain('0p')
+    expect(allTiles(ps[46])).toContain('0s')
+    for (const [no, total] of [[1,8], [21,11], [47,22], [117,12]]) {
+      const p = ps[no-1]
+      const best = analyze(allTiles(p),[]).find(o => o.discard === p.answer)!
+      expect(best.total).toBe(total)
+      expect(tiles(p.zh!)).toEqual([p.answer,...best.tiles.map(t => t.tile)].sort())
+    }
+  })
+  it('preserves the decision and the solution page for each illustrated exercise', () => {
+    for (const id of ['tesuji','hitome']) {
+      const b = books.find(b => b.id === id)
+      if (b?.kind !== 'course') throw Error(id)
+      expect(b.lessons.length).toBe(id === 'tesuji' ? 50 : 51)
+      for (const p of b.problems) {
+        const section = sectionOf(b.lessons[p.lesson!-1].zh,p.no)
+        const images = section.flatMap(x => 'scan' in x ? [x.scan] : [])
+        expect(images).toHaveLength(1)
+        const scan = images[0]
+        expect(scan.book).toBe(id)
+        expect(p.scan!.page).not.toBe(scan.page)
+        expect(scan.end! - scan.page).toBe(id === 'hitome' && p.no <= 44 ? 2 : 0)
+        expect(p.hand.length + p.melds.length*3 + Number(!!p.draw)).toBe(id === 'hitome' && p.no >= 50 ? 13 : 14)
+        if (p.choices && p.draw) expect(p.tag).toBe('出')
+      }
+      if (id === 'tesuji') {
+        const call = b.problems[63]
+        expect(call.choices![call.pick!]).toBe('吃三四赤五万，打二万')
+        expect(call.hand).toContain('0m')
+        expect(grade(b.problems[103],'5m',true)).toBe('right')
+      } else {
+        expect(b.problems.slice(44).every(p => p.scan?.expanded)).toBe(true)
+        expect(b.problems[50].melds).toEqual([['5m','4m','6m']])
+      }
+    }
+  })
+  it('reproduces the two widest discards in 365 #85', () => {
+    const p = books.find(b => b.id === '365')!.problems[84]
+    expect(analyze(p.hand,[]).slice(0,3).map(o => [o.discard,o.total])).toEqual([['5s',20],['8s',20],['6m',19]])
+  })
+})

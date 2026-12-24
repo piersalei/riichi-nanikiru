@@ -175,6 +175,26 @@ describe('expanded bookshelf', async () => {
     expect(lines[1].tiles).toContainEqual({tile:'3p',count:2})
     expect(book.problems[75].analysis!.find(o => o.discard === '3m')?.total).toBe(12)
   })
+  it('translates the original pages, without kana or broken tiles', () => {
+    // Pages that hold only a photo, a hand or a board have nothing to translate.
+    const least: Record<string, number> = { jissen: 150, muteki: 158, muhai: 151, tesuji: 295, hitome: 180, agari: 117, chin: 87, two: 129, naki: 160, majin: 180, digital: 218 }
+    for (const [id, n] of Object.entries(least)) {
+      const b = books.find(b => b.id === id)
+      if (!b || b.kind === 'push') throw Error(id)
+      const all = [...(b.kind === 'course' ? b.lessons.flatMap(l => l.zh).flatMap(x => 'scan' in x ? [x.scan] : []) : []),
+        ...b.problems.flatMap(p => [p.scan, p.answerScan].filter(s => !!s))]
+      const pages = new Map(all.flatMap(s => Object.entries(s.translation ?? {}).map(([p, t]) => {
+        expect(+p >= s.page && +p <= (s.end ?? s.page), id + ' ' + p).toBe(true)
+        return [p, t] as const
+      })))
+      expect(pages.size, id).toBeGreaterThanOrEqual(n)
+      for (const [p, t] of pages) {
+        const words = t.flat().map(s => 'text' in s ? s.text : '').join('')
+        expect(words, id + ' ' + p).not.toMatch(/[ぁ-ゖァ-ヺ[\]]|\b\d[mps]\b/)
+        for (const x of tiles(t.flat())) expect(x, id + ' ' + p).toMatch(/^([0-9][mps]|[1-7]z)$/)
+      }
+    }
+  })
   it('reproduces the two widest discards in 365 #85', () => {
     const p = books.find(b => b.id === '365')!.problems[84]
     expect(analyze(p.hand,[]).slice(0,3).map(o => [o.discard,o.total])).toEqual([['5s',20],['8s',20],['6m',19]])

@@ -10,10 +10,12 @@ export function ScanReader({ scan, children, continuation }: {
   const root = useRef<HTMLDivElement>(null)
   const following = useRef<HTMLDivElement>(null)
   const turning = useRef(false)
+  const text = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(scan.page)
   const [zoom, setZoom] = useState(false)
   const end = scan.end ?? scan.page
   const paged = end > scan.page
+  const lines = scan.translation?.[page]
   const turn = (n: number) => {
     turning.current = true
     setZoom(false)
@@ -27,14 +29,17 @@ export function ScanReader({ scan, children, continuation }: {
     <div ref={root} className={paged ? 'scan paged' : 'scan'}>
       <div className="scan-tools">
         <span>{scan.caption ?? '原书'}{paged && ` · 第 ${page} 页`}</span>
-        <button type="button" onClick={() => setZoom(!zoom)}>{zoom ? '缩小' : '放大'}</button>
+        <span className="scan-actions">
+          {lines && <button type="button" onClick={() => text.current?.scrollIntoView?.({ block: 'start' })}>译文 ↓</button>}
+          <button type="button" onClick={() => setZoom(!zoom)}>{zoom ? '缩小' : '放大'}</button>
+        </span>
       </div>
       <div key={page} className={'scan-frame' + (zoom ? ' zoom' : '')}>
         <img loading="lazy" alt={scan.caption ?? '原书页面'} src={`/reader/${scan.book}/${page}.webp`} />
       </div>
-      {scan.translation?.[page] && <div className="page-text">
-        <small>本页正文 · 机器译文</small>
-        {scan.translation[page].map((line, i) => <Text key={i} segs={line} lang="zh" />)}
+      {lines && <div className="page-text" ref={text}>
+        <small>{scan.book === 'chin' ? '本页译文' : '本页正文 · 机器译文'}</small>
+        {lines.map((line, i) => <Text key={i} segs={line} lang="zh" />)}
       </div>}
       {page === end && children}
       {page === end && continuation && <div className="reading-end">

@@ -252,6 +252,8 @@ h1, h2, p { margin: 0; }
 .filters { overflow-x: auto; }
 .filters button { flex-shrink: 0; }
 
+.page-text { scroll-margin-top: 44px; }
+.scan-actions { display: flex; gap: 4px; }
 .page-text small { color: var(--soft); display: block; margin: 10px 0 6px; }
 .scan-tools { position: sticky; top: -12px; z-index: 2; background: var(--bg); }
 .example .scan-tools { position: static; background: var(--panel); }

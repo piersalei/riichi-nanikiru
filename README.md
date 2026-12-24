@@ -5,7 +5,7 @@
 ## 主要特性
 
 - **牌效率引擎**：内置纯 TypeScript 向听数与进张分析引擎，支持赤五、副露、暗杠 / 加杠、七对子、国士无双与多面听计算。
-- **多种练习模式**：支持传统何切切牌、课程与多页图文对照阅读、听牌枚举、自评问答、押引判断（可切换局收支 / 半庄收支 / 段位分指标）。
+- **多种练习模式**：支持传统何切切牌、课程与多页图文对照阅读（11 本书的日文原页配有逐页中文译文）、听牌枚举、自评问答、押引判断（可切换局收支 / 半庄收支 / 段位分指标）。
 - **间隔重复（SRS）**：按书独立保存学习进度，支持每日新题上限、错题回流、深浅色主题切换及 JSON 进度导出 / 导入。
 - **原创学习指南**：内置 [日麻知识体系梳理指南](docs/riichi-guide/README.md)（7 篇分章教程 + 术语速查与练习衔接）。
 
@@ -129,11 +129,36 @@ python3 tools/extract/pk_build.py && node tools/verify_pk.ts
 
 来自本地数据包解压后的目录，运行 `python3 tools/extract/oshihiki.py <解压目录>`。24,010 局里条件完全相同的只留一局，剩 15,974 局。结果只取决于条件（听牌形、番数、危险度、庄闲、巡目、局况），手牌是示意。判断标准和“两可”的界线在 `app/src/study/push.ts`。
 
+### 原页译文（1.8.0）
+
+`agari`、`tesuji`、`hitome`、`chin`、`two`、`naki`、`majin`、`digital`、`jissen`、`muteki`、`muhai` 的日文原页都配了中文译文，显示在原页图片下方，点图片上方的“译文 ↓”可以直接跳到。除《清一色何切》为人工译写外，其余是本地模型的机器译文，牌、数字、向听数和座位已逐段与原文核对。
+
+译文在 `books/pages/<id>.txt`：`#12` 是图片编号（`app/public/reader/<id>/12.webp`），下面一行一段，牌写成 `5m`，牌组写成 `[234p]`。跨页的句子放在它开始的那一页。改完运行：
+
+```sh
+python3.11 tools/extract/attach_pages.py
+```
+
+任何重新生成 `books/<id>.json` 的脚本之后也要运行它，否则译文会丢。从原页重新识别和翻译的步骤（macOS，全部离线）：
+
+```sh
+swiftc -O tools/extract/vision.swift -o work/tl/vision
+python tools/extract/page_text.py <id>…              # 横排：Vision 读字，模板认牌，PP-OCR 补漏并复核数字
+python tools/extract/page_vertical.py cut            # 多井三本的竖排：按列切开
+python tools/extract/vlm_read.py work/columns work/columns.read.json   # PaddleOCR-VL（mlx-vlm 环境）
+python tools/extract/page_vertical.py join
+python tools/extract/page_translate.py --todo <id>…
+MT_CACHE=mt_pages.json python tools/extract/mt_batch.py               # mlx-lm 环境
+MT_CACHE=mt_pages.json python tools/extract/page_translate.py <id>…   # 已有的页不会覆盖，加 --again 才重写
+```
+
+识别错字的逐页勘误在 `books/revisions/pages.json`，段落整理规则在 `tools/extract/page_para.py`。
+
 ### 读牌专题（1.7.0）
 
 - 《魔神的读牌》含 25 节方法课、15 局复盘及 5 道穿插其间的原书何切。
 - 《数字化读牌》含 30 课和前四章的 44 道练习。第一章第 2 题的图中南是①，原书解答标为②，按牌名判分。
-- 每节方法课、复盘或理论课附中文导读及一道另编的读后自测。原题改编为中文选择题，配有中文简析，作答或跳过后可查看原书解答。日文原页可离线放大、前后翻阅，未做逐页全译，未收录全部专栏和附录。
+- 每节方法课、复盘或理论课附中文导读及一道另编的读后自测。原题改编为中文选择题，配有中文简析，作答或跳过后可查看原书解答。日文原页可离线放大、前后翻阅，未收录全部专栏和附录。
 
 修改 `books/{majin,digital}.study.txt` 或相应的 `.drills.txt` 后运行 `python3.11 tools/extract/reading_books.py`。要从本地 PDF 重建 WebP 原图，再加 `--pages` 参数。文本首列是从 1 开始的 PDF 页序，界面显示原书印刷页码。
 
@@ -186,7 +211,7 @@ python3.11 tools/extract/match_books.py
 cd app && npx vitest run && npm run build
 ```
 
-前四本使用 `ja.txt`、`zh.txt` 及 `work` 中的题目数据。多井的三本实战与战术书使用 `study.txt`、`extra.txt` 和原页，《实战对局问题集》另有 `hands.txt` 与 `situations.txt`。两本战术书的正文译文来自 `work` 下的 `paragraphs.json`，按页勘误放在 `books/revisions/` 子目录，不要将勘误 JSON 直接放入 `books/` 根目录，以免被当成书。`tai_text.py` 依赖本地翻译服务，仅重新提取和翻译时才需要。
+前四本使用 `ja.txt`、`zh.txt` 及 `work` 中的题目数据。多井的三本实战与战术书使用 `study.txt`、`extra.txt` 和原页，《实战对局问题集》另有 `hands.txt` 与 `situations.txt`。`books/revisions/` 里的勘误 JSON 不要放进 `books/` 根目录，以免被当成书。
 
 ## 牌面素材与开源协议
 

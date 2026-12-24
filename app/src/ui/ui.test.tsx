@@ -191,6 +191,17 @@ describe('new exercise formats', () => {
   })
 })
 
+it('offers a jump to the translation only on pages that have one', () => {
+  const jump = vi.fn()
+  const old = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = jump
+  render(<ScanReader scan={{book:'two', page:4, end:5, translation:{4:[[{text:'先切筋牌。'}]]}}} />)
+  fireEvent.click(screen.getByRole('button', { name: '译文 ↓' }))
+  expect(jump.mock.contexts[0]).toBe(screen.getByText('先切筋牌。').closest('.page-text'))
+  fireEvent.click(screen.getByRole('button', { name: '下一页' }))
+  expect(screen.queryByRole('button', { name: '译文 ↓' })).toBeNull()
+  Element.prototype.scrollIntoView = old
+})
 it('changes the original page and its translation together and resets zoom', () => {
   render(<ScanReader scan={{book:'muteki', page:12, end:13, translation:{13:[[{text:'下一页的译文'}]]}}} />)
   expect(screen.queryByText('下一页的译文')).toBeNull()

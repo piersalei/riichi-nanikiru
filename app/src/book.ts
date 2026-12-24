@@ -53,7 +53,7 @@ export function openBook(b: RawBook): Book {
 
 /** Every JSON file in books/ becomes a book, so adding one needs no code change. */
 const files = import.meta.glob<RawBook>('../../books/*.json', { import: 'default' })
-const ORDER = ['300', '301', 'pk', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'gundo', 'jissen', 'muteki', 'muhai', 'chin', 'two', 'naki', 'majin', 'digital']
+const ORDER = ['300', '301', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'pk', 'gundo', 'jissen', 'muteki', 'muhai', 'chin', 'two', 'naki', 'majin', 'digital']
 const rank = (id: string) => (ORDER.indexOf(id) + 1 || 99)
 
 export async function loadBooks(): Promise<Book[]> {

@@ -39,7 +39,7 @@ export function Accepts({ p, choice }: { p: Problem; choice: string }) {
   )
 }
 
-export function Answer({ book, p, reply, lesson, zh, onLesson }: { book: ProblemBook | CourseBook; p: Problem; reply: Reply; lesson?: Lesson; zh: Block[]; onLesson?: (no: number) => void }) {
+export function Answer({ book, p, reply, lesson, zh, onLesson, images = true, children }: { images?: boolean; children?: React.ReactNode; book: ProblemBook | CourseBook; p: Problem; reply: Reply; lesson?: Lesson; zh: Block[]; onLesson?: (no: number) => void }) {
   const ja = lesson?.ja && sectionOf(lesson.ja.blocks, p.no)
   return (
     <section className="answer" aria-live="polite">
@@ -54,10 +54,11 @@ export function Answer({ book, p, reply, lesson, zh, onLesson }: { book: Problem
           <h2>{p.answerScan ? '听口与枚数' : '书中讲解'}</h2>
           <Text segs={p.zh ?? p.explanation} lang={p.zh ? 'zh' : book.lang} />
           {p.answerScan
-            ? <Original><ScanReader scan={p.answerScan} /></Original>
+            ? images && <Original><ScanReader scan={p.answerScan} /></Original>
             : p.zh && <Original><Text segs={p.explanation} lang={book.lang} /></Original>}
         </>
       )}
+      {children}
       {canAnalyze(p) && <Accepts p={p} choice={reply.choice} />}
     </section>
   )

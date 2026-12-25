@@ -41,7 +41,8 @@ export function useQuestion(p: Problem, onReply: (r: Reply) => void) {
 }
 export type Q = ReturnType<typeof useQuestion>
 
-export function QuestionBody({ q }: { q: Q }) {
+/** `image` is off where the original page is shown beside the question. */
+export function QuestionBody({ q, image = true }: { q: Q; image?: boolean }) {
   const { p, reply } = q
   const suits = SUITS.filter((s) => [...p.hand, ...(p.tiles ?? [])].some((t) => t[1] === s))
   return (
@@ -54,7 +55,7 @@ export function QuestionBody({ q }: { q: Q }) {
       </div>
       {p.state && <p className="explain">{p.state.split(/([0-9][mpsz])/).map((s,i) => i % 2 ? <Tile key={i} t={s} /> : s)}</p>}
       {p.prompt?.map((line,i) => <Text key={i} segs={line} lang="zh" />)}
-      {p.scan && !p.hand.length && <ScanReader scan={p.scan} />}
+      {image && p.scan && !p.hand.length && <ScanReader scan={p.scan} />}
       {p.ask ? (
         <>
           <p className="ask">{p.ask === 'wait' ? '听哪些牌？全部选出来。' : '摸到哪些牌能听牌？全部选出来。'}</p>
@@ -67,7 +68,7 @@ export function QuestionBody({ q }: { q: Q }) {
           ))}</div>
         </>
       ) : p.hand.length > 0 && <Hand tag={p.tag} hand={p.hand} draw={p.draw} melds={p.melds} selected={q.sel} answerAt={reply ? q.all.lastIndexOf(p.answer) : null} onSelect={reply || p.open || p.choices ? undefined : q.choose} />}
-      {p.scan && p.hand.length > 0 && <details className="original" open={p.scan.expanded}><summary>原题与局况</summary><ScanReader scan={p.scan} /></details>}
+      {image && p.scan && p.hand.length > 0 && <details className="original" open={p.scan.expanded}><summary>原题与局况</summary><ScanReader scan={p.scan} /></details>}
       {p.choices && <div className="decisions">{p.choices.map((v,i) =>
         <button key={i} type="button" disabled={!!reply} aria-pressed={q.option === i} className={'secondary' + ((reply ? i === p.pick : q.option === i) ? ' on' : '')} onClick={() => q.select(i)}>{v}</button>
       )}</div>}

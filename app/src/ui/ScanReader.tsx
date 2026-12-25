@@ -1,6 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { pageImage } from './paths'
 import { Text } from './Text'
 import type { Scan } from '../book'
+
+/** The Chinese text of one original page, or nothing when the page has none. */
+export function PageText({ scan, page }: { scan: Scan; page: number }) {
+  const lines = scan.translation?.[page]
+  return lines ? <>
+    <small>{scan.book === 'chin' ? '本页译文' : '本页正文 · 机器译文'}</small>
+    {lines.map((line, i) => <Text key={i} segs={line} lang="zh" />)}
+  </> : null
+}
 
 export function ScanReader({ scan, children, continuation }: {
   scan: Scan
@@ -35,11 +45,10 @@ export function ScanReader({ scan, children, continuation }: {
         </span>
       </div>
       <div key={page} className={'scan-frame' + (zoom ? ' zoom' : '')}>
-        <img loading="lazy" alt={scan.caption ?? '原书页面'} src={`/reader/${scan.book}/${page}.webp`} />
+        <img loading="lazy" alt={scan.caption ?? '原书页面'} src={pageImage(scan.book, page)} />
       </div>
       {lines && <div className="page-text" ref={text}>
-        <small>{scan.book === 'chin' ? '本页译文' : '本页正文 · 机器译文'}</small>
-        {lines.map((line, i) => <Text key={i} segs={line} lang="zh" />)}
+        <PageText scan={scan} page={page} />
       </div>}
       {page === end && children}
       {page === end && continuation && <div className="reading-end">

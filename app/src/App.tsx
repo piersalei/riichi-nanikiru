@@ -5,11 +5,12 @@ import { loadBooks, type Book } from './book'
 import { startSession } from './study/session'
 import { today } from './study/srs'
 import { loadProgress, loadSettings, saveProgress, saveSettings, type Progress, type Settings as S } from './study/store'
-import { deckOf, Home } from './ui/Home'
+import { Home } from './ui/Home'
 import { Lesson } from './ui/Lesson'
 import { List } from './ui/List'
 import { Practice } from './ui/Practice'
 import { Settings } from './ui/Settings'
+import { deckOf } from './ui/shelf'
 
 type View = { at: 'home' | 'practice' | 'list' | 'settings' } | { at: 'single' | 'lesson'; no: number }
 

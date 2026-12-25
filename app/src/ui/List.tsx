@@ -1,11 +1,8 @@
 import { useState } from 'react'
 import type { Book, CourseBook } from '../book'
 import type { Progress } from '../study/store'
+import { cardClass, EMPTY, FILTERS, listed, type Filter } from './listed'
 import { TYPES } from './pushText'
-
-const FILTERS = { all: '全部', wrong: '错过的', star: '收藏', fresh: '未学' } as const
-type Filter = keyof typeof FILTERS
-const EMPTY: Record<Filter, string> = { all: '还没有题目。', wrong: '还没有做错的题。', star: '练习时点右上角的星，题目会收在这里。', fresh: '所有题都学过了。' }
 
 function Contents({ book, progress, onLesson }: { book: CourseBook; progress: Progress; onLesson: (no: number) => void }) {
   return <>{book.chapters.map((c, i) => (
@@ -22,11 +19,9 @@ type Props = { book: Book; progress: Progress; onOpen: (no: number) => void; onL
 export function List({ book, progress, onOpen, onLesson, onExit }: Props) {
   const push = book.kind === 'push'
   const [f, setF] = useState<Filter | 'lessons'>(book.kind === 'course' ? 'lessons' : push ? 'wrong' : 'all')
-  const c = progress.cards
   const tabs: [string, string][] = book.kind === 'course' ? [['lessons', '目录'], ['all', '例题'], ['wrong', '错过的'], ['star', '收藏']] : push ? [['wrong', '错过的'], ['star', '收藏'], ['all', '全部做过的']] : Object.entries(FILTERS)
-  const list: { no: number; type?: number; label?: string }[] = push ? book.problems.filter((p) => c[p.no] || progress.stars.includes(p.no)) : book.problems
-  const shown = list.filter(({ no: n }) => f === 'all' || (f === 'wrong' && c[n]?.wrong > 0) || (f === 'star' && progress.stars.includes(n)) || (f === 'fresh' && !c[n]))
-  const cls = (n: number) => (!c[n] ? '' : c[n].step === 0 ? 'bad' : c[n].step >= 4 ? 'solid' : 'seen')
+  const shown = f === 'lessons' ? [] : listed(book, progress, f)
+  const cls = (n: number) => cardClass(progress, n)
   return (
     <main className="screen list">
       <header className="bar-top"><button type="button" className="icon" aria-label="返回" onClick={onExit}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button><div className="title"><b>{book.title}</b><span>{book.kind === 'course' ? '目录' : push ? '做过的题' : '题目列表'}</span></div><span className="icon" /></header>

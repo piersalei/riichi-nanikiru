@@ -43,7 +43,7 @@ export function importProgress(text: string, books: string[]): number {
   try { v = JSON.parse(text) } catch { throw new Error('这不是进度文件，没有导入。') }
   if (v?.app !== APP || v.version !== 1 || !v.books || typeof v.books !== 'object') throw new Error('这不是进度文件，没有导入。')
   const parsed = Object.entries(v.books).map(([id, p]) => {
-    if (!books.includes(id)) throw new Error(`手机里没有「${id}」这本书，没有导入。`)
+    if (!books.includes(id)) throw new Error(`书架上没有「${id}」这本书，没有导入。`)
     const ok = parseProgress(id, p)
     if (!ok) throw new Error('进度文件已损坏，没有导入。')
     return ok

@@ -1,35 +1,15 @@
 import type { Book } from '../book'
-import { buildQueue } from '../study/session'
-import { today } from '../study/srs'
 import type { Progress, Settings } from '../study/store'
 import { lessonName } from './Lesson'
 import { TYPES } from './pushText'
+import { about, booksIn, queueOf, shelfGroups } from './shelf'
 import { Tiles } from './Tile'
 
 type Props = { books: Book[]; book: Book; progress: Progress; settings: Settings; onBook: (id: string) => void; onStart: () => void; onLesson: (no: number) => void; onType: (t: number) => void; onList: () => void; onSettings: () => void }
 
-const about = (b: Book) => b.kind === 'push' ? `${(b.problems.length / 10000).toFixed(1)} 万局 · 模拟数据` : b.kind === 'course' ? `${b.lessons.length} 节 · ${b.problems.length} 题` : `${b.problems.length} 题 · ${b.problems[0]?.answerScan ? '中文要点与原图' : b.lang === 'zh' ? '中文讲解' : b.problems[0]?.zh ? '中日对照' : '日文讲解'}`
-
-const general = { name: '何切与押引', ids: [] as string[] }
-const shelfGroups = [
-  { name: '入门与手役', ids: ['hajime', 'yaku', 'pk'] },
-  general,
-  { name: '何切专项', ids: ['agari', 'tesuji', 'hitome'] },
-  { name: '多井隆晴', ids: ['gundo', 'jissen', 'muteki', 'muhai'] },
-  { name: '清一色与实战判断', ids: ['chin', 'two', 'naki'] },
-  { name: '读牌专题', ids: ['majin', 'digital'] },
-]
-const groupByBook = new Map(shelfGroups.flatMap(group => group.ids.map(id => [id, group] as const)))
-
-/** The push book can be narrowed to one kind of decision. */
-export const deckOf = (book: Book, type: number): { problems: { no: number }[] } => (book.kind === 'push' && type >= 0 ? { problems: book.problems.filter((p) => p.type === type) } : book)
-
 export function Home({ books, book, progress, settings, onBook, onStart, onLesson, onType, onList, onSettings }: Props) {
-  const day = today()
   const course = book.kind === 'course', push = book.kind === 'push'
-  const open = progress.session?.date === day && progress.session.queue.length > 0
-  const queue = open ? progress.session!.queue : buildQueue(deckOf(book, settings.pushType), progress, day, course ? 0 : settings.newPerDay)
-  const due = queue.filter((n) => progress.cards[n]).length
+  const { open, queue, due } = queueOf(book, progress, settings)
   const cards = Object.values(progress.cards)
   const solid = cards.filter((c) => c.step >= 4).length
   const total = book.problems.length
@@ -68,7 +48,7 @@ export function Home({ books, book, progress, settings, onBook, onStart, onLesso
         <h2>我的书架</h2>
         {shelfGroups.map(group => {
           const { name } = group
-          const entries = books.filter(b => (groupByBook.get(b.id) ?? general) === group)
+          const entries = booksIn(group, books)
           return entries.length > 0 && <div key={name}>
             <h3>{name}</h3>
             <div className="books" role="group" aria-label={name}>

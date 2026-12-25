@@ -1,0 +1,4 @@
+# Windows runs the update script only with CRLF line endings.
+/更新.bat -text
+# Built files: keep byte for byte, and leave them out of diffs and language statistics.
+/desktop/** -text -diff linguist-generated

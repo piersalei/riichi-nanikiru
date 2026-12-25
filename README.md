@@ -1,12 +1,13 @@
 # 何切
 
-离线立直麻将何切与战术练习应用，基于 React + TypeScript + Vite 构建，并通过 Capacitor 打包为 Android APK。
+离线立直麻将何切与战术练习应用，基于 React + TypeScript + Vite 构建。手机上安装 Android APK，电脑上克隆本仓库后双击 `何切.html`。
 
 ## 主要特性
 
 - **牌效率引擎**：内置纯 TypeScript 向听数与进张分析引擎，支持赤五、副露、暗杠 / 加杠、七对子、国士无双与多面听计算。
 - **多种练习模式**：支持传统何切切牌、课程与多页图文对照阅读（11 本书的日文原页配有逐页中文译文）、听牌枚举、自评问答、押引判断（可切换局收支 / 半庄收支 / 段位分指标）。
 - **间隔重复（SRS）**：按书独立保存学习进度，支持每日新题上限、错题回流、深浅色主题切换及 JSON 进度导出 / 导入。
+- **电脑版**：左边原页、右边译文，做题、翻页都有快捷键；本地打开，不联网，`git pull` 增量更新。
 - **原创学习指南**：内置 [日麻知识体系梳理指南](docs/riichi-guide/README.md)（7 篇分章教程 + 术语速查与练习衔接）。
 
 ## 收录书籍与题库（19 套）
@@ -66,6 +67,7 @@
 
 - `app/`：前端应用、牌效率引擎、SRS 学习逻辑、CC0 牌面 SVG 与 Capacitor Android 工程。
 - `app/public/reader/`：部分书目使用的离线原页 WebP 切图。
+- `何切.html`、`更新.bat`、`desktop/`：电脑版的入口、Windows 更新脚本和打包好的程序。`desktop/` 由构建生成，不要手改。
 - `books/`：19 本题库 / 课程 / 押引 JSON 数据、校对文本及 `books/revisions/` 按页勘误。
 - `docs/covers/`：书籍封面缩略图，供 README 展示。
 - `docs/riichi-guide/`：原创简体中文立直麻将知识体系指南。
@@ -75,7 +77,30 @@
 
 ## 快速开始
 
-### 直接下载安装
+### 电脑版（Windows / Mac）
+
+1. 安装 [Git](https://git-scm.com)，全部用默认选项。
+2. 在想存放的文件夹里打开终端（Windows 在空白处点右键，选“在终端中打开”），运行下面这行。约 190 MB，大部分是原页图片。
+
+   ```sh
+   git clone --depth 1 https://github.com/piersalei/riichi-nanikiru.git
+   ```
+
+3. 打开下载好的文件夹，双击 `何切.html`，用 Edge 或 Chrome 看。以后不用联网。
+
+更新时双击 `更新.bat`（Mac 在文件夹里运行 `git pull`），再刷新网页，只会下载改动的部分。连 GitHub 太慢的话，可以把别人克隆好的整个文件夹拷到自己硬盘上，之后一样能更新。
+
+学习进度存在浏览器里，更新不影响；换浏览器、换电脑或清除浏览器数据之前，先在“设置”里导出。和手机之间也用导出、导入，导入会替换同一本书的进度。
+
+| 按键 | 作用 |
+| --- | --- |
+| `Enter` | 右下角的主按钮：确认、下一页、下一题 |
+| `←` `→` | 翻页；轮到切牌时选牌 |
+| `1`–`9` | 选选项 |
+| `Z` 或点图片 | 放大、还原原页，放大后可拖动 |
+| `↑` `↓` 空格 | 滚动译文；原页放大时滚动原页 |
+
+### 手机版下载安装
 
 Android 用户（Android 8.0 / API 26 及以上）可前往 [Releases](https://github.com/piersalei/riichi-nanikiru/releases) 下载最新 APK 直接安装离线使用。
 
@@ -107,6 +132,8 @@ cd app/android && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Con
 ```
 
 生成的 APK 位于 `app/android/app/build/outputs/apk/debug/app-debug.apk`。
+
+`npm run build` 会同时更新手机版的 `app/dist/` 和电脑版的 `desktop/`。改完题库或代码后运行一次，把 `desktop/` 一起提交，电脑版才会更新。只打电脑版用 `npm run build:desktop`，源码在 `app/src/desktop/`。
 
 ## 题库结构与工具脚本
 

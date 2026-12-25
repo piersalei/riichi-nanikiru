@@ -31,7 +31,7 @@ export function Settings({ books, settings, onChange, onImported, onExit }: Prop
         <div className="two"><button type="button" className="secondary" onClick={save}>导出进度</button><button type="button" className="secondary" onClick={() => file.current?.click()}>导入进度</button></div>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => load(e.target.files?.[0])} />
         {msg && <p className="hint" role="status">{msg}</p>}
-        <p className="fine">题目与讲解来自你自己的书，仅供个人学习，请勿转载或连同题库分享本应用。</p>
+        <p className="fine">题目与讲解整理自各本原书，版权归原作者和出版社所有，仅供学习交流，请勿商用。译文大多是机器翻译，发现错误欢迎到 GitHub 反馈。</p>
       </div>
     </main>
   )

@@ -49,7 +49,7 @@ describe('splitting a lesson', () => {
       expect(parts.every((x) => x.scan || x.q), `${b.id} ${l.no}`).toBe(true)
       lessons++
     }
-    expect(lessons).toBe(530)
+    expect(lessons).toBe(771)
   })
   it('takes the printed number out of a title', () => {
     const l = { no: 9, chapter: 0, zh: [] }

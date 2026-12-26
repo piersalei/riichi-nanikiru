@@ -15,15 +15,17 @@ from ocr import Reader
 from prose import compact
 from scan import ROOT, Image, Tiles, find, nd, np, split
 
-FONT = dict(agari="agari", tesuji="agari", hitome="hitome", chin="chin", two="two", naki="mynavi", majin="mynavi", digital="mynavi", jissen="gundo", muteki="gundo", muhai="gundo")
+FONT = dict(agari="agari", tesuji="agari", hitome="hitome", chin="chin", two="two", naki="mynavi", majin="mynavi", digital="mynavi", jissen="gundo", muteki="gundo", muhai="gundo", weak="weak", menzen="menzen", call="mynavi")
 READER = ROOT / "app/public/reader"
 
 
-def frames(im):
-    """Boxes drawn with a line, large enough for a board."""
-    lab, _ = nd.label(np.asarray(im).astype(int).max(2) < 140, structure=np.ones((3, 3)))
-    return [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(lab)
-            if s[1].stop - s[1].start > im.width * 0.4 and s[0].stop - s[0].start > im.width * 0.3]
+def frames(im, board=False):
+    """Boxes drawn with a line, large enough for a board. board: the exact shape, also with thin grey lines."""
+    lab, _ = nd.label(np.asarray(im).astype(int).max(2) < (210 if board else 140), structure=np.ones((3, 3)))
+    boxes = [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(lab)]
+    if board:
+        return [b for b in boxes if b[2] - b[0] > 0.28 * im.width and b[3] - b[1] > 100 and 0.8 < (b[2] - b[0]) / (b[3] - b[1]) < 1.35]
+    return [b for b in boxes if b[2] - b[0] > im.width * 0.4 and b[3] - b[1] > im.width * 0.3]
 
 
 def picture(book, f):
@@ -152,7 +154,7 @@ def look(args):
             boxes = [(b, [T.read(im, t, allowed)[0] for t in split(b)], True) if ok else (b, ns, ok) for b, ns, ok in boxes]
     good, odd = [((*map(round, b[:4]), b[4]), ns) for b, ns, ok in boxes if ok], [tuple(map(round, b)) for b, _, ok in boxes if not ok]
     inside = lambda b, z: z[0] <= b[0] and z[1] <= b[1] and b[0] + b[2] <= z[2] and b[1] + b[3] <= z[3]
-    zones = [z for z in frames(im) if sum(inside(b, z) for b in odd) >= 3]
+    zones = frames(im, True) if book in ("weak", "menzen") and int(Path(f).stem) > 1000 else [z for z in frames(im) if sum(inside(b, z) for b in odd) >= 3]
     odd = [b for b in odd if not any(inside(b, z) for z in zones)]
     return good, zones, odd
 
@@ -364,17 +366,22 @@ def main(book):
     for page, width, rs in pages:
         lines = []
         for r in rs:
-            t, run = "", []
             parts = sorted([(c[1], c[3], c[0]) for c in r["text"]] + r["tiles"], key=lambda p: p[0] + p[1] if isinstance(p[2], str) else 2 * p[0] + (p[1] - p[0]) / len(p[2]))
-            for x0, x1, v in parts + [(0, 0, "")]:
-                if isinstance(v, list):
-                    run += v
-                    continue
-                if run:
-                    t += run[0] if len(run) == 1 else f"[{compact(run)}]"
-                    run = []
-                t += v
-            lines.append([t, round(min(p[0] for p in parts)), round(max(p[1] for p in parts)), round(r["y1"] - r["y0"]) if r["text"] else 0, round(r["y0"]), round(r["y1"])])
+            k = 0
+            if book == "weak" and int(page) > 1000:  # discards or a hand at the left, words of their own at the right
+                k = next((i for i in range(1, len(parts)) if isinstance(parts[i - 1][2], list) and parts[i][0] > 0.48 * width and parts[i][0] - parts[i - 1][1] > 30), 0)
+            for half in (parts[:k], parts[k:]) if k else (parts,):
+                t, run = "", []
+                for x0, x1, v in half + [(0, 0, "")]:
+                    if isinstance(v, list):
+                        run += v
+                        continue
+                    if run:
+                        t += run[0] if len(run) == 1 else f"[{compact(run)}]"
+                        run = []
+                    t += v
+                words = any(isinstance(p[2], str) for p in half)
+                lines.append([t, round(min(p[0] for p in half)), round(max(p[1] for p in half)), round(r["y1"] - r["y0"]) if words else 0, round(r["y0"]), round(r["y1"])])
         out[page] = dict(width=width, lines=lines)
     (ROOT / "work" / f"{book}.pages.json").write_text(json.dumps(out, ensure_ascii=False, indent=0))
     print(book, "pages", len(out), "chars", sum(len(l[0]) for p in out.values() for l in p["lines"]), "filled", len(filled), Counter(filled).most_common(25), flush=True)

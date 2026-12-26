@@ -13,6 +13,7 @@ export const shelfGroups = [
   { name: '多井隆晴', ids: ['gundo', 'jissen', 'muteki', 'muhai'] },
   { name: '清一色与实战判断', ids: ['chin', 'two', 'naki'] },
   { name: '读牌专题', ids: ['majin', 'digital'] },
+  { name: '攻防与鸣牌', ids: ['weak', 'menzen', 'call'] },
 ]
 const groupByBook = new Map(shelfGroups.flatMap(group => group.ids.map(id => [id, group] as const)))
 /** Books of one shelf group; a book no group names goes to the general one. */

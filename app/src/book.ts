@@ -19,7 +19,10 @@ export type Problem = {
   dora: string[]; hand: string[]; draw: string; melds: string[][]
   answer: string; action: Action; accepts: Accept[]; explanation: Seg[]; zh?: Seg[]; note?: string
   /** Course examples: name, lesson, a second accepted discard, and "name the tiles" questions with their answer. */
-  label?: string; lesson?: number; alt?: string[]; ask?: 'wait' | 'accept'; tiles?: string[]
+  label?: string; lesson?: number
+  /** The discard is chosen for safety, so counting accepting tiles would only mislead. */
+  safety?: boolean
+  alt?: string[]; ask?: 'wait' | 'accept'; tiles?: string[]
 }
 
 export type Block = { h: Seg[] } | { aside: Seg[] } | { show: Diagram } | { scan: Scan } | { p: Seg[] } | { point: Seg[] } | { table: Seg[][][] } | { q: number } | { open: string[]; dora: string[] }
@@ -53,7 +56,7 @@ export function openBook(b: RawBook): Book {
 
 /** Every JSON file in books/ becomes a book, so adding one needs no code change. */
 const files = import.meta.glob<RawBook>('../../books/*.json', { import: 'default' })
-const ORDER = ['300', '301', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'pk', 'gundo', 'jissen', 'muteki', 'muhai', 'chin', 'two', 'naki', 'majin', 'digital']
+const ORDER = ['300', '301', 'oshihiki', '365', 'agari', 'tesuji', 'hitome', 'hajime', 'yaku', 'pk', 'gundo', 'jissen', 'muteki', 'muhai', 'chin', 'two', 'naki', 'majin', 'digital', 'weak', 'menzen', 'call']
 const rank = (id: string) => (ORDER.indexOf(id) + 1 || 99)
 
 export async function loadBooks(): Promise<Book[]> {
@@ -73,7 +76,7 @@ export function sectionOf(blocks: Block[], no: number): Block[] {
   return blocks.slice(i, end < 0 ? undefined : end)
 }
 
-export const canAnalyze = (p: Problem) => !!p.answer && !p.ask && !p.open && !p.choices && p.tag !== '出'
+export const canAnalyze = (p: Problem) => !!p.answer && !p.safety && !p.ask && !p.open && !p.choices && p.tag !== '出'
 
 export function kanName(p: Problem, t: string) {
   return p.melds.some(m => m.length === 3 && m.every(x => sameKind(x, t))) ? '加杠' : '暗杠'

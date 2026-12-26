@@ -7,7 +7,7 @@ import { shanten } from './engine/shanten'
 import { grade } from './study/session'
 import { analyze } from './engine/ukeire'
 
-const batch: Record<string, number> = { '365': 365, hajime: 126, yaku: 211, gundo: 84, jissen: 48, muteki: 30, muhai: 29, tesuji: 150, hitome: 51, agari: 117, chin: 87, two: 65, naki: 80, majin: 45, digital: 74 }
+const batch: Record<string, number> = { '365': 365, hajime: 126, yaku: 211, gundo: 84, jissen: 48, muteki: 30, muhai: 29, tesuji: 150, hitome: 51, agari: 117, chin: 87, two: 65, naki: 80, majin: 45, digital: 74, weak: 147, menzen: 100, call: 52 }
 const scans = (s: Scan) => {
   for (let i = s.page; i <= (s.end ?? s.page); i++) {
     const path = 'public/reader/' + s.book + '/' + i + '.webp'
@@ -154,6 +154,31 @@ describe('expanded bookshelf', async () => {
       }
     }
   })
+  it('keeps every drill of the attack and defence books beside its own question and solution page', () => {
+    for (const [id, chapters, drills, reading] of [
+      ['weak', [17, 16, 18, 19, 14], 147, 11], ['menzen', [21, 21, 21, 21, 21], 100, 5], ['call', [4, 9, 8, 5, 6, 20], 20, 32],
+    ] as const) {
+      const b = books.find(b => b.id === id)
+      if (b?.kind !== 'course') throw Error(id)
+      expect(b.chapters.map((_, c) => b.lessons.filter(l => l.chapter === c).length), id).toEqual(chapters)
+      const printed = b.problems.filter(p => p.scan)
+      expect(printed.map(p => p.scan!.page), id).toEqual(Array.from({ length: drills }, (_, i) => 1001 + i))
+      for (const p of printed) {
+        const [note, scan] = sectionOf(b.lessons[p.lesson! - 1].zh, p.no)
+        expect(scan, id + ' #' + p.no).toMatchObject({ scan: { book: id, page: p.scan!.page + 1000 } })
+        expect('p' in note && JSON.stringify(note.p), id + ' #' + p.no).toContain(p.choices ? p.choices[p.pick!] : '切')
+      }
+      const read = b.lessons.flatMap(l => l.zh).flatMap(x => 'scan' in x && x.scan.page < 1000 ? [x.scan] : [])
+      expect(read.length, id).toBe(reading)
+    }
+  })
+  it('agrees with the wait counts the drill book prints', () => {
+    const ps = (books.find(b => b.id === 'weak') as { problems: Parameters<typeof allTiles>[0][] }).problems
+    for (const [no, tile, kinds, total] of [[7, '3m', 3, 7], [9, '7m', 2, 7], [24, '4s', 13, 42], [24, '2s', 5, 18]] as const) {
+      const o = analyze(allTiles(ps[no - 1]), []).find(o => o.discard === tile)!
+      expect([o.tiles.length, o.total], '#' + no).toEqual([kinds, total])
+    }
+  })
   it('checks the precomputed flush waits and the corrected tie in exercise 73', () => {
     const book = books.find(b => b.id === 'chin')
     if (book?.kind !== 'course') throw Error('chin')
@@ -177,7 +202,7 @@ describe('expanded bookshelf', async () => {
   })
   it('translates the original pages, without kana or broken tiles', () => {
     // Pages that hold only a photo, a hand or a board have nothing to translate.
-    const least: Record<string, number> = { jissen: 150, muteki: 158, muhai: 151, tesuji: 295, hitome: 180, agari: 117, chin: 87, two: 129, naki: 160, majin: 180, digital: 218 }
+    const least: Record<string, number> = { jissen: 150, muteki: 158, muhai: 151, tesuji: 295, hitome: 180, agari: 117, chin: 87, two: 129, naki: 160, majin: 180, digital: 218, weak: 332, menzen: 205, call: 218 }
     for (const [id, n] of Object.entries(least)) {
       const b = books.find(b => b.id === id)
       if (!b || b.kind === 'push') throw Error(id)

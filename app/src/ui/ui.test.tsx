@@ -31,7 +31,7 @@ describe('bookshelf', () => {
     render(<Home books={books} book={books[0]} progress={emptyProgress('300')} settings={loadSettings()}
       onBook={vi.fn()} onStart={vi.fn()} onLesson={vi.fn()} onType={vi.fn()} onList={vi.fn()} onSettings={vi.fn()} />)
     expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual([
-      '入门与手役', '何切与押引', '何切专项', '多井隆晴', '清一色与实战判断', '读牌专题',
+      '入门与手役', '何切与押引', '何切专项', '多井隆晴', '清一色与实战判断', '读牌专题', '攻防与鸣牌',
     ])
     const intro = screen.getByRole('group', { name: '入门与手役' })
     expect([...intro.querySelectorAll('b')].map(b => b.textContent)).toEqual(['麻将第一本书', '麻将手役大全', '牌効率'])

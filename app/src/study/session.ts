@@ -25,25 +25,25 @@ export function buildQueue(book: Deck, p: Progress, day: string, newPerDay: numb
   return [...due, ...fresh].map((q) => q.no)
 }
 
-export function startSession(book: Deck, p: Progress, day: string, newPerDay: number): Progress {
+export function startSession(book: Deck, p: Progress, day: string, newPerDay: number, now = Date.now()): Progress {
   if (p.session?.date === day && p.session.queue.length) return p
   const queue = buildQueue(book, p, day, newPerDay)
-  return { ...p, session: { date: day, queue, done: 0, total: queue.length } }
+  return { ...p, session: { date: day, queue, done: 0, total: queue.length, at: now } }
 }
 
 /** Records the answer to the problem at the head of the queue. */
-export function answer(p: Progress, correct: boolean, day: string): Progress {
+export function answer(p: Progress, correct: boolean, day: string, now = Date.now()): Progress {
   const s = p.session!
   const [no, ...rest] = s.queue
   if (!correct) rest.splice(Math.min(RETRY_AFTER, rest.length), 0, no)
   const isNew = !p.cards[no]
   const newDay = !isNew ? p.newDay : { date: p.newDay.date > day ? p.newDay.date : day, count: (p.newDay.date >= day ? p.newDay.count : 0) + 1 }
-  return { ...p, newDay, cards: { ...p.cards, [no]: review(p.cards[no], correct, day) }, session: { ...s, queue: rest, done: s.done + (correct ? 1 : 0) } }
+  return { ...p, newDay, cards: { ...p.cards, [no]: review(p.cards[no], correct, day, now) }, session: { ...s, queue: rest, done: s.done + (correct ? 1 : 0), at: now } }
 }
 
 /** Records an example answered while reading a lesson. Later re-reading does not change its review plan. */
-export function learn(p: Progress, no: number, correct: boolean, day: string): Progress {
-  return p.cards[no] ? p : { ...p, cards: { ...p.cards, [no]: review(undefined, correct, day) } }
+export function learn(p: Progress, no: number, correct: boolean, day: string, now = Date.now()): Progress {
+  return p.cards[no] ? p : { ...p, cards: { ...p.cards, [no]: review(undefined, correct, day, now) } }
 }
 
 export const markRead = (p: Progress, lesson: number): Progress => (p.read?.includes(lesson) ? p : { ...p, read: [...(p.read ?? []), lesson] })

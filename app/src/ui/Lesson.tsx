@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CourseBook, Lesson as L, Problem } from '../book'
 import { learn, markRead } from '../study/session'
 import { today } from '../study/srs'
-import type { Progress } from '../study/store'
+import { toggleStar, type Progress } from '../study/store'
 import { Accepts } from './Answer'
 import { ConfirmButtons, QuestionBody, useQuestion, Verdict, type Reply } from './Question'
 import { Blocks, Original, Text } from './Text'
@@ -42,7 +42,7 @@ export function Lesson({ book, no, progress, onProgress, onExit, onOpen }: { boo
     const p = book.problems[n - 1]
     const star = progress.stars.includes(n)
     return <Example key={n} p={p} title={l.title} skipped={passed.includes(n)}
-      star={star} onStar={() => onProgress({ ...progress, stars: star ? progress.stars.filter(x => x !== n) : [...progress.stars, n] })} onReply={(r) => { onProgress(learn(progress, n, r.result !== 'wrong', today())); pass(n) }} onSkip={!known && !passed.includes(n) ? () => pass(n) : undefined} />
+      star={star} onStar={() => onProgress(toggleStar(progress, n))} onReply={(r) => { onProgress(learn(progress, n, r.result !== 'wrong', today())); pass(n) }} onSkip={!known && !passed.includes(n) ? () => pass(n) : undefined} />
   }
   const finish = () => { onProgress(markRead(progress, no)); if (next) onOpen(next.no); else onExit() }
   return (

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CourseBook, Lesson } from '../book'
 import { learn, markRead } from '../study/session'
 import { today } from '../study/srs'
-import type { Progress } from '../study/store'
+import { toggleStar, type Progress } from '../study/store'
 import { Head } from './Desk'
 import { nameOf, partsOf } from './split'
 import { AskPart, ReadPart } from './Parts'
@@ -23,7 +23,7 @@ export function Reading({ book, lesson, last, progress, onProgress, onFinish }: 
     const star = !!p && progress.stars.includes(p.no)
     const head = (
       <Head eyebrow={`第 ${lesson.chapter + 1} 章　${book.chapters[lesson.chapter]}`} title={nameOf(lesson).name} star={star}
-        onStar={p && (() => onProgress({ ...progress, stars: star ? progress.stars.filter((n) => n !== p.no) : [...progress.stars, p.no] }))}>
+        onStar={p && (() => onProgress(toggleStar(progress, p.no)))}>
         {parts.length > 1 && <div className="tabs" role="group" aria-label="本节内容">{parts.map((_, j) => <button key={j} type="button" aria-pressed={j === at} disabled={j > reached} onClick={() => go(j)}>{label(j)}</button>)}</div>}
       </Head>
     )

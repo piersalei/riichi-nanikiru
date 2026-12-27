@@ -10,6 +10,11 @@ export function mirror(key: string, value: string): void {
   if (Capacitor.isNativePlatform()) void Preferences.set({ key, value })
 }
 
+export async function mirrorAsync(key: string, value: string): Promise<void> {
+  localStorage.setItem(key, value)
+  if (Capacitor.isNativePlatform()) await Preferences.set({ key, value })
+}
+
 export async function hydrate(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
   const { keys } = await Preferences.keys()

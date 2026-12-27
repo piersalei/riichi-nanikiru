@@ -3,7 +3,7 @@ import type { Book, Problem, Push } from '../book'
 import { addDays, review, type Card } from './srs'
 import { gradePush, siblings } from './push'
 import { answer, buildQueue, grade, learn, markRead, startSession } from './session'
-import { emptyProgress, exportProgress, importProgress, loadProgress, saveProgress } from './store'
+import { applySyncSnapshot, emptyProgress, exportProgress, importProgress, loadProgress, parseSnapshot, saveProgress, toggleStar } from './store'
 
 const T = '2026-12-22'
 const P = (no: number, extra: Partial<Problem> = {}): Problem => ({
@@ -100,6 +100,31 @@ describe('store', () => {
   it('survives corrupted storage', () => {
     localStorage.setItem('qiepai:b', '{oops')
     expect(loadProgress('b').cards).toEqual({})
+  })
+  it('records review timestamps and monotonic starLog entries even within the same millisecond', () => {
+    const c = review(undefined, true, T, 1000)
+    expect(c.at).toBe(1000)
+    let p = toggleStar(emptyProgress('b'), 5, 2000)
+    expect(p.stars).toEqual([5])
+    expect(p.starLog).toEqual({ 5: 2000 })
+    p = toggleStar(p, 5, 2000)
+    expect(p.stars).toEqual([])
+    expect(p.starLog).toEqual({ 5: -2001 })
+    p = toggleStar(p, 5, 2000)
+    expect(p.stars).toEqual([5])
+    expect(p.starLog).toEqual({ 5: 2002 })
+    saveProgress(p)
+    expect(loadProgress('b').starLog).toEqual({ 5: 2002 })
+  })
+  it('ignores unknown books only when parsing sync snapshots and keeps untouched local books', async () => {
+    saveProgress({ ...emptyProgress('other'), read: [9] })
+    const raw = { app: 'qiepai', version: 1, books: { b: { ...emptyProgress('b'), read: [1, 2] }, zzz: emptyProgress('zzz') } }
+    expect(() => importProgress(JSON.stringify(raw), ['b'])).toThrow(/书架上没有「zzz」/)
+    expect(parseSnapshot(raw, ['b'], { ignoreUnknown: true }).map((x) => x.book)).toEqual(['b'])
+    const written = await applySyncSnapshot(raw, ['b'])
+    expect(written).toBe(1)
+    expect(loadProgress('b').read).toEqual([1, 2])
+    expect(loadProgress('other').read).toEqual([9])
   })
 })
 

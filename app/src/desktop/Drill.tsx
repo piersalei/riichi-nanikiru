@@ -3,7 +3,7 @@ import { sectionOf, type Book, type Problem, type Push } from '../book'
 import type { Metric } from '../study/push'
 import { answer } from '../study/session'
 import { today } from '../study/srs'
-import type { Progress } from '../study/store'
+import { toggleStar, type Progress } from '../study/store'
 import { TYPES } from '../ui/pushText'
 import { Head } from './Desk'
 import { partsOf } from './split'
@@ -36,7 +36,7 @@ export function Drill({ book, progress, onProgress, metric, single, onNext, onLe
   const head = (
     <Head eyebrow={single !== undefined ? '自由练习' : <>{book.kind === 'course' ? '复习' : '今天的练习'}{s && `　${s.done} / ${s.total}`}</>}
       title={'type' in p ? TYPES[p.type] : p.label ?? `第 ${p.no} 题`} star={star}
-      onStar={() => onProgress({ ...progress, stars: star ? progress.stars.filter((n) => n !== p.no) : [...progress.stars, p.no] })}>
+      onStar={() => onProgress(toggleStar(progress, p.no))}>
       {single === undefined && s && <div className="meter" role="progressbar" aria-label="本轮进度" aria-valuenow={s.done} aria-valuemax={s.total}><i className="solid" style={{ width: `${(s.done / Math.max(1, s.total)) * 100}%` }} /></div>}
     </Head>
   )

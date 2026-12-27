@@ -3,7 +3,7 @@ import { sectionOf, type Book, type Problem, type Push, type PushBook } from '..
 import { gradePush, siblings, type Metric } from '../study/push'
 import { answer } from '../study/session'
 import { today } from '../study/srs'
-import type { Progress } from '../study/store'
+import { toggleStar, type Progress } from '../study/store'
 import { Answer } from './Answer'
 import { PushAnswer, PushBody, PushButtons } from './PushQuestion'
 import { TYPES } from './pushText'
@@ -58,7 +58,7 @@ export function Practice({ book, progress, onProgress, onExit, single, onSingle,
 
   const star = progress.stars.includes(p.no)
   const done = (ok: boolean) => { if (single === undefined) onProgress(answer(progress, ok, today())) }
-  const toggleStar = () => onProgress({ ...progress, stars: star ? progress.stars.filter((n) => n !== p.no) : [...progress.stars, p.no] })
+  const toggle = () => onProgress(toggleStar(progress, p.no))
   const next = single === undefined ? <button type="button" className="primary" onClick={() => go(progress.session?.queue[0])}>下一题</button>
     : book.kind ? <button type="button" className="primary" onClick={onExit}>返回列表</button>
     : <button type="button" className="primary" onClick={() => onSingle?.(p.no === book.problems.length ? 1 : p.no + 1)}>下一题</button>
@@ -69,7 +69,7 @@ export function Practice({ book, progress, onProgress, onExit, single, onSingle,
       <header className="bar-top">
         <button type="button" className="icon" aria-label="返回" onClick={onExit}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
         <div className="title"><b>{book.title}</b><span>{name}</span></div>
-        <button type="button" className={`icon star ${star ? 'on' : ''}`} aria-label={star ? '取消收藏' : '收藏'} aria-pressed={star} onClick={toggleStar}><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg></button>
+        <button type="button" className={`icon star ${star ? 'on' : ''}`} aria-label={star ? '取消收藏' : '收藏'} aria-pressed={star} onClick={toggle}><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg></button>
       </header>
       {single === undefined && s && <div className="progress" role="progressbar" aria-label="本轮进度" aria-valuenow={s.done} aria-valuemax={s.total}><i style={{ width: `${(s.done / Math.max(1, s.total)) * 100}%` }} /><span>{s.done}/{s.total}</span></div>}
       <div className="body" ref={top}>{body}</div>
